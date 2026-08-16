@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shop All Products — Low Price Factory Outlet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="site-header"></div>
+
+<main class="container">
+  <div class="page-title">
+    <div class="breadcrumb"><a href="index.html">Home</a> / Shop</div>
+    <h1 style="font-size:26px;">Shop All Products</h1>
+  </div>
+
+  <div class="cat-strip" id="shopCatStrip" style="margin-bottom:14px;"></div>
+
+  <div class="shop-toolbar">
+    <select id="sortSelect">
+      <option value="relevance">Sort: Relevance</option>
+      <option value="new">Newest First</option>
+      <option value="price-asc">Price: Low to High</option>
+      <option value="price-desc">Price: High to Low</option>
+    </select>
+    <select id="stockSelect">
+      <option value="all">All Items</option>
+      <option value="instock">In Stock Only</option>
+      <option value="offers">On Offer</option>
+    </select>
+    <span class="result-count" id="resultCount"></span>
+  </div>
+
+  <div class="grid" id="shopGrid"></div>
+</main>
+
+<div id="site-footer"></div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="script.js"></script>
+<script>
+(async function(){
+  await LPFO.renderChrome('shop.html');
+
+  // reveal header search on shop page
+  document.getElementById('searchRow').style.display = 'block';
+
+  const cats = await LPFO.getCategories();
+  const allProducts = await LPFO.getProducts(); // fetched once; filters/sorts below operate on this in-memory copy
+  const catStrip = document.getElementById('shopCatStrip');
+  const state = {
+    category: LPFO.qs('category') || 'All',
+    search: LPFO.qs('search') || '',
+    sort: LPFO.qs('sort') || 'relevance',
+    stock: 'all'
+  };
+
+  function renderCatStrip(){
+    const all = ['All', ...cats];
+    catStrip.innerHTML = all.map(c=>`<button class="cat-chip ${state.category===c?'active':''}" data-cat="${c}">${c}</button>`).join('');
+    catStrip.querySelectorAll('[data-cat]').forEach(btn=>{
+      btn.addEventListener('click', ()=>{ state.category = btn.getAttribute('data-cat'); apply(); });
+    });
+  }
+
+  document.getElementById('headerSearchInput').value = state.search;
+  if(state.sort==='new') document.getElementById('sortSelect').value='new';
+  if(state.sort==='best') document.getElementById('sortSelect').value='relevance';
+
+  document.getElementById('sortSelect').addEventListener('change', e=>{ state.sort = e.target.value; apply(); });
+  document.getElementById('stockSelect').addEventListener('change', e=>{ state.stock = e.target.value; apply(); });
+
+  function apply(){
+    renderCatStrip();
+    let list = allProducts;
+
+    if(state.category && state.category!=='All'){
+      list = list.filter(p=>p.category===state.category);
+    }
+    if(state.search){
+      const q = state.search.toLowerCase();
+      list = list.filter(p=> p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q) || p.code.toLowerCase().includes(q));
+    }
+    if(state.stock==='instock'){ list = list.filter(p=>p.stock>0); }
+    if(state.stock==='offers'){ list = list.filter(p=>p.discountPrice && p.discountPrice>0 && p.discountPrice<p.price); }
+
+    list = list.slice(); // don't mutate the cached array when sorting
+    if(state.sort==='new'){ list.sort((a,b)=>b.createdAt-a.createdAt); }
+    else if(state.sort==='price-asc'){ list.sort((a,b)=>(a.discountPrice||a.price)-(b.discountPrice||b.price)); }
+    else if(state.sort==='price-desc'){ list.sort((a,b)=>(b.discountPrice||b.price)-(a.discountPrice||a.price)); }
+    else if(state.sort==='best'){ list = list.filter(p=>p.badge==='best').concat(list.filter(p=>p.badge!=='best')); }
+
+    document.getElementById('resultCount').textContent = list.length + ' item' + (list.length!==1?'s':'');
+    LPFO.renderGrid(document.getElementById('shopGrid'), list);
+  }
+
+  apply();
+})();
+</script>
+</body>
+</html>

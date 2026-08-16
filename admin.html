@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Panel — Low Price Factory Outlet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============ LOGIN SCREEN ============ -->
+<div class="admin-login-wrap" id="loginScreen">
+  <div class="admin-login-card">
+    <div class="logo"><span class="mark">LP</span><span>Admin Panel</span></div>
+    <h2>Store Administrator Login</h2>
+    <p class="sub-note">Low Price Factory Outlet</p>
+    <form id="loginForm">
+      <div class="field">
+        <label>Username</label>
+        <input type="text" id="loginUser" autocomplete="username" required>
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" id="loginPass" autocomplete="current-password" required>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Login</button>
+      <div class="login-error" id="loginError">Incorrect username or password.</div>
+    </form>
+    <div class="security-warning">
+      <strong>Security notice:</strong> This is a free frontend-only prototype. The admin login and all store data live in this browser's LocalStorage — there is no real server, database, or encryption. Do not use this login for a real public store. See the "Going Live" section below or the end of the setup guide for how to upgrade to a secure backend.
+      <div style="margin-top:6px;">Default login: <strong>admin</strong> / <strong>admin123</strong></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ ADMIN SHELL ============ -->
+<div class="admin-shell" id="adminShell" style="display:none;">
+  <div class="admin-sidebar-backdrop" id="sidebarBackdrop"></div>
+  <aside class="admin-sidebar" id="adminSidebar">
+    <div class="logo"><span class="mark">LP</span><span style="font-size:14px;">Admin</span></div>
+    <nav class="admin-nav" id="adminNav">
+      <a href="#" data-section="dashboard" class="active">Dashboard</a>
+      <a href="#" data-section="products">Products</a>
+      <a href="#" data-section="categories">Categories</a>
+      <a href="#" data-section="banners">Banners</a>
+      <a href="#" data-section="orders">Orders</a>
+      <a href="#" data-section="inventory">Inventory</a>
+      <a href="#" data-section="offers">Offers</a>
+      <a href="#" data-section="settings">Settings</a>
+      <a href="#" data-section="backup">Backup &amp; Restore</a>
+      <a href="index.html" target="_blank" data-section="view">View Store &#8599;</a>
+      <a href="#" id="logoutLink" class="logout-link">Log Out</a>
+    </nav>
+  </aside>
+
+  <div class="admin-main">
+    <div class="admin-topbar">
+      <button class="hamburger" id="sidebarToggle" aria-label="Toggle menu"><span></span></button>
+      <h1 id="sectionTitle">Dashboard</h1>
+    </div>
+
+    <div class="admin-content">
+      <div class="notice" id="modeNotice" style="display:none;">
+        <strong>Demo Mode:</strong> this store isn't connected to a shared database yet — all data lives only in this browser and won't be visible on other devices. See <code>SETUP.md</code> to connect a free Supabase database and go live.
+      </div>
+
+      <!-- DASHBOARD -->
+      <section id="sec-dashboard" class="admin-section">
+        <div class="stat-grid">
+          <div class="stat-card accent"><div class="num" id="statOrders">0</div><div class="lbl">Total Orders</div></div>
+          <div class="stat-card"><div class="num" id="statPending">0</div><div class="lbl">Pending Orders</div></div>
+          <div class="stat-card"><div class="num" id="statProducts">0</div><div class="lbl">Products</div></div>
+          <div class="stat-card"><div class="num" id="statLowStock">0</div><div class="lbl">Low / Out of Stock</div></div>
+        </div>
+        <div class="admin-panel">
+          <div class="admin-panel-head"><h3>Recent Orders</h3><a class="pill-btn" data-goto="orders">View All</a></div>
+          <div class="admin-table-wrap"><table class="admin-table" id="dashRecentOrders"></table></div>
+        </div>
+      </section>
+
+      <!-- PRODUCTS -->
+      <section id="sec-products" class="admin-section" style="display:none;">
+        <div class="admin-panel">
+          <div class="admin-panel-head">
+            <h3>All Products</h3>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <input class="admin-search" id="productSearch" placeholder="Search products...">
+              <button class="btn btn-primary btn-sm" id="addProductBtn">+ Add Product</button>
+            </div>
+          </div>
+          <div class="admin-table-wrap"><table class="admin-table" id="productsTable"></table></div>
+        </div>
+      </section>
+
+      <!-- CATEGORIES -->
+      <section id="sec-categories" class="admin-section" style="display:none;">
+        <div class="admin-panel">
+          <div class="admin-panel-head"><h3>Categories</h3></div>
+          <form id="addCategoryForm" style="display:flex;gap:8px;margin-bottom:14px;">
+            <input type="text" id="newCategoryInput" placeholder="New category name" style="flex:1;border:1.5px solid var(--line);border-radius:2px;padding:9px 12px;">
+            <button class="btn btn-dark btn-sm" type="submit">Add</button>
+          </form>
+          <div class="chip-input-list" id="categoryChips"></div>
+        </div>
+      </section>
+
+      <!-- BANNERS -->
+      <section id="sec-banners" class="admin-section" style="display:none;">
+        <div class="admin-panel">
+          <div class="admin-panel-head">
+            <h3>Homepage Banners</h3>
+            <button class="btn btn-primary btn-sm" id="addBannerBtn">+ Add Banner</button>
+          </div>
+          <p style="font-size:12.5px;color:var(--ink-soft);margin-bottom:12px;">These show as a scrollable strip near the top of your homepage. Only "Active" banners are visible to customers.</p>
+          <div class="admin-table-wrap"><table class="admin-table" id="bannersTable"></table></div>
+        </div>
+      </section>
+
+      <!-- ORDERS -->
+      <section id="sec-orders" class="admin-section" style="display:none;">
+        <div class="admin-panel">
+          <div class="admin-panel-head">
+            <h3>All Orders</h3>
+            <input class="admin-search" id="orderSearch" placeholder="Search order # / name / phone...">
+          </div>
+          <div class="admin-table-wrap"><table class="admin-table" id="ordersTable"></table></div>
+        </div>
+      </section>
+
+      <!-- INVENTORY -->
+      <section id="sec-inventory" class="admin-section" style="display:none;">
+        <div class="admin-panel">
+          <div class="admin-panel-head"><h3>Inventory / Stock</h3></div>
+          <div class="admin-table-wrap"><table class="admin-table" id="inventoryTable"></table></div>
+        </div>
+      </section>
+
+      <!-- OFFERS -->
+      <section id="sec-offers" class="admin-section" style="display:none;">
+        <div class="admin-panel">
+          <div class="admin-panel-head"><h3>Products On Offer</h3></div>
+          <p style="font-size:12.5px;color:var(--ink-soft);margin-bottom:12px;">Set a "Discount Price" lower than the regular price on any product to make it appear here and on the Shop's Offers filter.</p>
+          <div class="admin-table-wrap"><table class="admin-table" id="offersTable"></table></div>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section id="sec-settings" class="admin-section" style="display:none;">
+        <div class="admin-panel settings-form">
+          <h3 style="text-transform:uppercase;font-size:14px;margin-bottom:14px;">Store Settings</h3>
+          <form id="settingsForm">
+            <div class="field"><label>Store Name</label><input type="text" name="storeName" required></div>
+            <div class="field"><label>Phone</label><input type="text" name="phone" required></div>
+            <div class="field"><label>WhatsApp Number (with country code, digits only)</label><input type="text" name="whatsapp" required></div>
+            <div class="field"><label>Address</label><textarea name="address" rows="2" required></textarea></div>
+            <div class="field"><label>Opening Hours</label><input type="text" name="hours"></div>
+            <div class="field"><label>Delivery Fee (LKR)</label><input type="number" name="deliveryFee" min="0" required></div>
+            <div class="divider"></div>
+            <h3 style="text-transform:uppercase;font-size:14px;margin-bottom:14px;">Bank Transfer Details</h3>
+            <div class="field"><label>Bank Name</label><input type="text" name="bankName"></div>
+            <div class="field"><label>Account Name</label><input type="text" name="bankAccountName"></div>
+            <div class="field-row">
+              <div class="field"><label>Account Number</label><input type="text" name="bankAccountNumber"></div>
+              <div class="field"><label>Branch</label><input type="text" name="bankBranch"></div>
+            </div>
+            <button class="btn btn-primary" type="submit">Save Settings</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- BACKUP & RESTORE -->
+      <section id="sec-backup" class="admin-section" style="display:none;">
+        <div class="admin-panel" style="max-width:560px;">
+          <h3 style="text-transform:uppercase;font-size:14px;margin-bottom:6px;">Backup (Export)</h3>
+          <p style="font-size:12.5px;color:var(--ink-soft);margin-bottom:14px;">Download one JSON file containing all your products, categories, banners, orders (with customer details), store settings and bank transfer details. Keep this file somewhere safe, since it contains your customer order data. (Your admin username/password is not included in the file, for safety.)</p>
+          <button class="btn btn-dark" id="exportBackupBtn">Download Backup File</button>
+          <div id="exportMeta" style="font-size:11.5px;color:var(--ink-soft);margin-top:8px;"></div>
+
+          <div class="divider"></div>
+
+          <h3 style="text-transform:uppercase;font-size:14px;margin-bottom:6px;">Restore (Import)</h3>
+          <p style="font-size:12.5px;color:var(--ink-soft);margin-bottom:14px;">Choose a backup file exported from this store to restore it. <strong>This will overwrite all current products, categories, banners, orders and settings in this browser</strong> — you'll be asked to confirm before anything is changed.</p>
+          <input type="file" id="importFileInput" accept="application/json,.json" style="margin-bottom:12px;">
+          <div>
+            <button class="btn btn-primary" id="importBackupBtn" disabled>Restore From File</button>
+          </div>
+          <div id="importError" class="field-error" style="display:none;margin-top:10px;">This file doesn't look like a valid Low Price Factory Outlet backup.</div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<!-- ============ PRODUCT MODAL ============ -->
+<div class="modal-overlay" id="productModal">
+  <div class="modal-box">
+    <h3 id="productModalTitle">Add Product</h3>
+    <form id="productForm">
+      <input type="hidden" name="id">
+      <div class="field-row">
+        <div class="field"><label>Product Name</label><input type="text" name="name" required></div>
+        <div class="field"><label>Product Code</label><input type="text" name="code" required></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Category</label><select name="category" id="productCategorySelect" required></select></div>
+        <div class="field"><label>Stock Quantity</label><input type="number" name="stock" min="0" required></div>
+      </div>
+      <div class="field"><label>Description</label><textarea name="description" rows="2"></textarea></div>
+      <div class="field-row">
+        <div class="field"><label>Price (LKR)</label><input type="number" name="price" min="0" required></div>
+        <div class="field"><label>Discount Price (LKR, optional)</label><input type="number" name="discountPrice" min="0"></div>
+      </div>
+      <div class="field">
+        <label>Sizes (comma separated)</label>
+        <input type="text" name="sizes" placeholder="S, M, L, XL">
+      </div>
+      <div class="field">
+        <label>Colours (comma separated)</label>
+        <input type="text" name="colours" placeholder="Black, White, Red">
+      </div>
+      <div class="field">
+        <label>Badge</label>
+        <select name="badge">
+          <option value="">None</option>
+          <option value="new">New Arrival</option>
+          <option value="best">Best Seller</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Product Image</label>
+        <input type="file" name="imageFile" accept="image/*">
+        <div style="font-size:11px;color:var(--ink-soft);margin-top:4px;">Or paste an image URL below. Uploaded photos are stored in this browser only — keep images small (under ~300KB) since LocalStorage has limited space.</div>
+        <input type="text" name="imageUrl" placeholder="https://... (optional)" style="margin-top:6px;">
+        <img id="productImagePreview" style="margin-top:8px;width:80px;height:100px;object-fit:cover;border-radius:2px;display:none;border:1px solid var(--line);">
+      </div>
+      <div class="modal-close-row">
+        <button type="button" class="btn btn-outline btn-sm" id="productModalCancel">Cancel</button>
+        <button type="submit" class="btn btn-primary btn-sm">Save Product</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============ BANNER MODAL ============ -->
+<div class="modal-overlay" id="bannerModal">
+  <div class="modal-box">
+    <h3 id="bannerModalTitle">Add Banner</h3>
+    <form id="bannerForm">
+      <input type="hidden" name="id">
+      <div class="field"><label>Title</label><input type="text" name="title" required></div>
+      <div class="field"><label>Subtitle</label><input type="text" name="subtitle"></div>
+      <div class="field">
+        <label>Banner Image</label>
+        <input type="file" name="imageFile" accept="image/*">
+        <div style="font-size:11px;color:var(--ink-soft);margin-top:4px;">Or paste an image URL below. Keep uploads small (under ~300KB).</div>
+        <input type="text" name="imageUrl" placeholder="https://... (optional)" style="margin-top:6px;">
+        <img id="bannerImagePreview" style="margin-top:8px;width:140px;height:79px;object-fit:cover;border-radius:2px;display:none;border:1px solid var(--line);">
+      </div>
+      <div class="field">
+        <label>Link (where it goes when tapped)</label>
+        <input type="text" name="link" placeholder="shop.html?category=Offers">
+      </div>
+      <div class="field" style="display:flex;align-items:center;gap:8px;">
+        <input type="checkbox" name="active" id="bannerActiveCheck" style="width:auto;" checked>
+        <label style="margin:0;" for="bannerActiveCheck">Active (visible on homepage)</label>
+      </div>
+      <div class="modal-close-row">
+        <button type="button" class="btn btn-outline btn-sm" id="bannerModalCancel">Cancel</button>
+        <button type="submit" class="btn btn-primary btn-sm">Save Banner</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============ ORDER DETAIL MODAL ============ -->
+<div class="modal-overlay" id="orderModal">
+  <div class="modal-box" id="orderModalBody" style="max-width:600px;"></div>
+</div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="script.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

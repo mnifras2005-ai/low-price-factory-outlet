@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Checkout — Low Price Factory Outlet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="site-header"></div>
+
+<main class="container">
+  <div class="page-title">
+    <div class="breadcrumb"><a href="index.html">Home</a> / <a href="cart.html">Cart</a> / Checkout</div>
+    <h1 style="font-size:26px;">Checkout</h1>
+  </div>
+
+  <div id="checkoutEmpty" class="empty-state" style="display:none;">
+    <h3>Your cart is empty</h3>
+    <p>Add a few items before checking out.</p>
+    <a class="btn btn-dark" href="shop.html" style="margin-top:12px;">Go to Shop</a>
+  </div>
+
+  <div id="checkoutContent" class="cart-layout">
+    <div>
+      <form id="checkoutForm" novalidate>
+        <div class="admin-panel">
+          <h3 style="text-transform:uppercase;font-size:14px;margin-bottom:14px;">Delivery Details</h3>
+          <div class="field-row">
+            <div class="field" data-field="name">
+              <label>Full Name</label>
+              <input type="text" name="name" required>
+              <div class="field-error">Please enter your full name.</div>
+            </div>
+            <div class="field" data-field="phone">
+              <label>Phone Number</label>
+              <input type="tel" name="phone" placeholder="07X XXX XXXX" required>
+              <div class="field-error">Please enter a valid phone number.</div>
+            </div>
+          </div>
+          <div class="field" data-field="whatsapp">
+            <label>WhatsApp Number (optional, if different)</label>
+            <input type="tel" name="whatsapp" placeholder="07X XXX XXXX">
+          </div>
+          <div class="field" data-field="address">
+            <label>Address</label>
+            <textarea name="address" rows="2" required></textarea>
+            <div class="field-error">Please enter your delivery address.</div>
+          </div>
+          <div class="field-row">
+            <div class="field" data-field="city">
+              <label>City</label>
+              <input type="text" name="city" required>
+              <div class="field-error">Please enter your city.</div>
+            </div>
+            <div class="field" data-field="district">
+              <label>District</label>
+              <input type="text" name="district" required>
+              <div class="field-error">Please enter your district.</div>
+            </div>
+          </div>
+          <div class="field" data-field="postalCode">
+            <label>Postal Code</label>
+            <input type="text" name="postalCode">
+          </div>
+          <div class="field">
+            <label>Order Note (optional)</label>
+            <textarea name="note" rows="2" placeholder="E.g. preferred delivery time"></textarea>
+          </div>
+        </div>
+
+        <div class="admin-panel">
+          <h3 style="text-transform:uppercase;font-size:14px;margin-bottom:14px;">Payment Method</h3>
+          <div class="pay-options" id="payOptions">
+            <label class="pay-opt selected"><input type="radio" name="payment" value="Cash on Delivery" checked style="margin-right:2px;"> Cash on Delivery (COD)</label>
+            <label class="pay-opt"><input type="radio" name="payment" value="Bank Transfer" style="margin-right:2px;"> Bank Transfer</label>
+            <label class="pay-opt"><input type="radio" name="payment" value="WhatsApp Order" style="margin-right:2px;"> Order via WhatsApp</label>
+          </div>
+          <div id="bankBox" class="bank-box" style="display:none;">
+            <div class="bank-row"><span>Bank</span><span id="bbBank"></span></div>
+            <div class="bank-row"><span>Account Name</span><span id="bbName"></span></div>
+            <div class="bank-row"><span>Account Number</span><span id="bbNumber"></span></div>
+            <div class="bank-row"><span>Branch</span><span id="bbBranch"></span></div>
+            <p style="margin:10px 0 0;color:var(--ink-soft);">Please use your order number as the payment reference and send us the payment slip on WhatsApp so we can confirm your order faster.</p>
+            <button type="button" class="btn btn-outline btn-sm bank-copy-btn" id="bankCopyBtn">Copy Account Number</button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block" id="placeOrderBtn">Place Order</button>
+      </form>
+    </div>
+
+    <div>
+      <div class="cart-summary">
+        <h3 style="font-size:14px;text-transform:uppercase;margin-bottom:12px;">Order Summary</h3>
+        <div id="checkoutItems" style="max-height:260px;overflow-y:auto;margin-bottom:8px;"></div>
+        <div class="summary-row"><span>Subtotal</span><span id="coSubtotal">Rs. 0</span></div>
+        <div class="summary-row"><span>Delivery Fee</span><span id="coDelivery">Rs. 0</span></div>
+        <div class="summary-row total"><span>Total</span><span id="coTotal">Rs. 0</span></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div id="site-footer"></div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="script.js"></script>
+<script>
+(async function(){
+  await LPFO.renderChrome('cart.html');
+
+  const cart = LPFO.getCart();
+  const settings = await LPFO.getSettings();
+
+  if(!cart.length){
+    document.getElementById('checkoutEmpty').style.display = 'block';
+    document.getElementById('checkoutContent').style.display = 'none';
+  } else {
+    const subtotal = LPFO.cartSubtotal();
+    const delivery = settings.deliveryFee;
+    document.getElementById('checkoutItems').innerHTML = cart.map(c=>`
+      <div style="display:flex;justify-content:space-between;font-size:12.5px;padding:5px 0;">
+        <span>${c.name} (${c.size}/${c.colour}) x${c.qty}</span><span>${LPFO.money(c.qty*c.price)}</span>
+      </div>`).join('');
+    document.getElementById('coSubtotal').textContent = LPFO.money(subtotal);
+    document.getElementById('coDelivery').textContent = LPFO.money(delivery);
+    document.getElementById('coTotal').textContent = LPFO.money(subtotal+delivery);
+
+    document.getElementById('bbBank').textContent = settings.bankName || '-';
+    document.getElementById('bbName').textContent = settings.bankAccountName || '-';
+    document.getElementById('bbNumber').textContent = settings.bankAccountNumber || '-';
+    document.getElementById('bbBranch').textContent = settings.bankBranch || '-';
+    document.getElementById('bankCopyBtn').addEventListener('click', ()=>{
+      const num = settings.bankAccountNumber || '';
+      if(navigator.clipboard){ navigator.clipboard.writeText(num).then(()=>LPFO.toast('Account number copied')); }
+      else { LPFO.toast(num); }
+    });
+
+    document.querySelectorAll('#payOptions .pay-opt').forEach(opt=>{
+      opt.addEventListener('click', ()=>{
+        document.querySelectorAll('#payOptions .pay-opt').forEach(o=>o.classList.remove('selected'));
+        opt.classList.add('selected');
+        document.getElementById('bankBox').style.display = opt.querySelector('input').value==='Bank Transfer' ? 'block' : 'none';
+      });
+    });
+
+    const form = document.getElementById('checkoutForm');
+    form.addEventListener('submit', async e=>{
+      e.preventDefault();
+      const data = new FormData(form);
+      const customer = {
+        name: (data.get('name')||'').trim(),
+        phone: (data.get('phone')||'').trim(),
+        whatsapp: (data.get('whatsapp')||data.get('phone')||'').trim(),
+        address: (data.get('address')||'').trim(),
+        city: (data.get('city')||'').trim(),
+        district: (data.get('district')||'').trim(),
+        postalCode: (data.get('postalCode')||'').trim(),
+        note: (data.get('note')||'').trim()
+      };
+      const payment = data.get('payment');
+
+      let valid = true;
+      function check(field, ok){
+        const el = form.querySelector(`[data-field="${field}"]`);
+        el.classList.toggle('invalid', !ok);
+        if(!ok) valid = false;
+      }
+      check('name', customer.name.length>1);
+      check('phone', customer.phone.replace(/\D/g,'').length>=9);
+      check('address', customer.address.length>3);
+      check('city', customer.city.length>1);
+      check('district', customer.district.length>1);
+
+      if(!valid){ LPFO.toast('Please fix the highlighted fields'); return; }
+
+      const submitBtn = document.getElementById('placeOrderBtn');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Placing Order...';
+
+      let order;
+      try{
+        order = await LPFO.createOrder(customer, cart, payment);
+      }catch(err){
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Place Order';
+        LPFO.toast(err.message || 'Could not place your order. Please try again.');
+        return;
+      }
+
+      LPFO.clearCart();
+
+      if(payment === 'WhatsApp Order'){
+        window.location.href = 'https://wa.me/' + settings.whatsapp + '?text=' + encodeURIComponent(LPFO.buildOrderWaMessage(order));
+        setTimeout(()=>{ window.location.href = 'track-order.html?order=' + order.orderNumber; }, 600);
+      } else {
+        window.location.href = 'track-order.html?order=' + order.orderNumber + '&placed=1';
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>

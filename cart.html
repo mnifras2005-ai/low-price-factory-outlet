@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Your Cart — Low Price Factory Outlet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="site-header"></div>
+
+<main class="container">
+  <div class="page-title">
+    <div class="breadcrumb"><a href="index.html">Home</a> / Cart</div>
+    <h1 style="font-size:26px;">Your Cart</h1>
+  </div>
+
+  <div id="cartEmpty" class="empty-state" style="display:none;">
+    <h3>Your cart is empty</h3>
+    <p>Looks like you haven't added anything yet.</p>
+    <a class="btn btn-dark" href="shop.html" style="margin-top:12px;">Continue Shopping</a>
+  </div>
+
+  <div id="cartContent" class="cart-layout">
+    <div>
+      <div id="cartList"></div>
+    </div>
+    <div>
+      <div class="cart-summary">
+        <h3 style="font-size:14px;text-transform:uppercase;margin-bottom:12px;">Order Summary</h3>
+        <div class="summary-row"><span>Subtotal</span><span id="sumSubtotal">Rs. 0</span></div>
+        <div class="summary-row"><span>Delivery Fee</span><span id="sumDelivery">Rs. 0</span></div>
+        <div class="summary-row total"><span>Total</span><span id="sumTotal">Rs. 0</span></div>
+        <a class="btn btn-primary btn-block" href="checkout.html" style="margin-top:14px;">Proceed to Checkout</a>
+        <a class="btn btn-outline btn-block" href="shop.html" style="margin-top:8px;">Continue Shopping</a>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div id="site-footer"></div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="script.js"></script>
+<script>
+(async function(){
+  await LPFO.renderChrome('cart.html');
+  const settings = await LPFO.getSettings();
+
+  function render(){
+    const cart = LPFO.getCart();
+    document.getElementById('cartEmpty').style.display = cart.length ? 'none' : 'block';
+    document.getElementById('cartContent').style.display = cart.length ? 'grid' : 'none';
+    if(!cart.length) return;
+
+    document.getElementById('cartList').innerHTML = cart.map((c,i)=>`
+      <div class="cart-item">
+        <img src="${c.image}" alt="${c.name}">
+        <div>
+          <div class="ci-name">${c.name}</div>
+          <div class="ci-opts">Size: ${c.size} · Colour: ${c.colour}</div>
+          <div class="qty-stepper" style="transform:scale(.85);transform-origin:left;">
+            <button type="button" data-minus="${i}">&minus;</button>
+            <input type="text" value="${c.qty}" data-qtyval="${i}" readonly>
+            <button type="button" data-plus="${i}">+</button>
+          </div>
+          <div class="ci-remove" data-remove="${i}">Remove</div>
+        </div>
+        <div class="ci-price">${LPFO.money(c.qty*c.price)}</div>
+      </div>
+    `).join('');
+
+    const subtotal = LPFO.cartSubtotal();
+    const delivery = subtotal>0 ? settings.deliveryFee : 0;
+    document.getElementById('sumSubtotal').textContent = LPFO.money(subtotal);
+    document.getElementById('sumDelivery').textContent = LPFO.money(delivery);
+    document.getElementById('sumTotal').textContent = LPFO.money(subtotal+delivery);
+
+    document.querySelectorAll('[data-minus]').forEach(b=>b.addEventListener('click', ()=>{
+      const i = +b.getAttribute('data-minus'); const cart = LPFO.getCart();
+      LPFO.updateCartLine(i, cart[i].qty-1); render();
+    }));
+    document.querySelectorAll('[data-plus]').forEach(b=>b.addEventListener('click', ()=>{
+      const i = +b.getAttribute('data-plus'); const cart = LPFO.getCart();
+      LPFO.updateCartLine(i, cart[i].qty+1); render();
+    }));
+    document.querySelectorAll('[data-remove]').forEach(b=>b.addEventListener('click', ()=>{
+      LPFO.removeCartLine(+b.getAttribute('data-remove')); render(); LPFO.toast('Removed from cart');
+    }));
+  }
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Product — Low Price Factory Outlet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="site-header"></div>
+
+<main class="container" id="pdMain" style="padding-bottom:20px;">
+  <!-- filled by JS -->
+</main>
+
+<div id="site-footer"></div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="script.js"></script>
+<script>
+(async function(){
+  await LPFO.renderChrome('shop.html');
+
+  const id = LPFO.qs('id');
+  const allProducts = await LPFO.getProducts(); // refreshes the cache getProductById() reads from
+  const settings = await LPFO.getSettings();
+  const product = LPFO.getProductById(id);
+  const main = document.getElementById('pdMain');
+
+  if(!product){
+    main.innerHTML = `<div class="empty-state"><h3>Product not found</h3><p>It may have been removed.</p><a class="btn btn-dark" href="shop.html" style="margin-top:12px;">Back to Shop</a></div>`;
+  } else {
+    const hasDiscount = product.discountPrice && product.discountPrice>0 && product.discountPrice<product.price;
+    const off = hasDiscount ? Math.round(100*(product.price-product.discountPrice)/product.price) : 0;
+    const images = (product.images && product.images.length) ? product.images : [LPFO.placeholderImg(product.name,'1a1a1a')];
+    const st = LPFO.stockLabel(product.stock);
+
+    main.innerHTML = `
+      <div class="breadcrumb" style="margin-top:16px;"><a href="index.html">Home</a> / <a href="shop.html">Shop</a> / <a href="shop.html?category=${encodeURIComponent(product.category)}">${product.category}</a> / ${product.name}</div>
+      <div class="pd-wrap">
+        <div>
+          <div class="pd-gallery-main"><img id="pdMainImg" src="${images[0]}" alt="${product.name}"></div>
+          ${images.length>1 ? `<div class="pd-thumbs">${images.map((im,i)=>`<img src="${im}" class="${i===0?'active':''}" data-thumb="${i}">`).join('')}</div>` : ''}
+        </div>
+        <div>
+          <div class="pd-code">Product Code: ${product.code}</div>
+          <h1 class="pd-title">${product.name}</h1>
+          <div class="pd-price-row">
+            <span class="now">${LPFO.money(hasDiscount?product.discountPrice:product.price)}</span>
+            ${hasDiscount ? `<span class="was">${LPFO.money(product.price)}</span><span class="off">${off}% OFF</span>` : ''}
+          </div>
+          <span class="stock-note ${st.cls}" style="display:block;margin-bottom:14px;">${st.text}${product.stock>0?' · '+product.stock+' left':''}</span>
+          <p class="pd-desc">${product.description||''}</p>
+
+          <div class="pd-block">
+            <label>Size</label>
+            <div class="swatches" id="sizeSwatches">
+              ${(product.sizes||[]).map((sz,i)=>`<button type="button" class="swatch ${i===0?'selected':''}" data-size="${sz}">${sz}</button>`).join('') || '<span style="font-size:13px;color:var(--ink-soft);">One Size</span>'}
+            </div>
+          </div>
+          <div class="pd-block">
+            <label>Colour</label>
+            <div class="swatches" id="colourSwatches">
+              ${(product.colours||[]).map((c,i)=>`<button type="button" class="swatch ${i===0?'selected':''}" data-colour="${c}">${c}</button>`).join('') || '<span style="font-size:13px;color:var(--ink-soft);">Standard</span>'}
+            </div>
+          </div>
+          <div class="pd-block">
+            <label>Quantity</label>
+            <div class="qty-stepper">
+              <button type="button" id="qtyMinus">&minus;</button>
+              <input type="text" id="qtyInput" value="1" inputmode="numeric">
+              <button type="button" id="qtyPlus">+</button>
+            </div>
+          </div>
+
+          <div class="pd-actions">
+            <button class="btn btn-dark btn-block" id="addToCartBtn" ${product.stock<=0?'disabled':''}>Add to Cart</button>
+            <button class="btn btn-primary btn-block" id="buyNowBtn" ${product.stock<=0?'disabled':''}>Buy Now</button>
+          </div>
+          <a class="btn btn-wa btn-block" style="margin-top:10px;" id="pdWaBtn" target="_blank" rel="noopener">WhatsApp Order</a>
+
+          <div class="pd-meta-list">
+            <span>Category: ${product.category}</span>
+            <span>Free store pickup available at ${settings.address}</span>
+            <span>Cash on Delivery available islandwide</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+      <div class="section-head"><div><span class="eyebrow">You May Also Like</span><h2>Related Products</h2></div></div>
+      <div class="grid" id="relatedGrid"></div>
+
+      <div class="sticky-buybar">
+        <button class="btn btn-outline" style="flex:1;" id="stickyAddBtn" ${product.stock<=0?'disabled':''}>Add to Cart</button>
+        <button class="btn btn-primary" style="flex:1;" id="stickyBuyBtn" ${product.stock<=0?'disabled':''}>Buy Now</button>
+      </div>
+    `;
+
+    let selSize = (product.sizes&&product.sizes[0]) || '-';
+    let selColour = (product.colours&&product.colours[0]) || '-';
+
+    document.querySelectorAll('#sizeSwatches [data-size]').forEach(b=>{
+      b.addEventListener('click', ()=>{
+        document.querySelectorAll('#sizeSwatches .swatch').forEach(x=>x.classList.remove('selected'));
+        b.classList.add('selected'); selSize = b.getAttribute('data-size');
+      });
+    });
+    document.querySelectorAll('#colourSwatches [data-colour]').forEach(b=>{
+      b.addEventListener('click', ()=>{
+        document.querySelectorAll('#colourSwatches .swatch').forEach(x=>x.classList.remove('selected'));
+        b.classList.add('selected'); selColour = b.getAttribute('data-colour');
+      });
+    });
+    document.querySelectorAll('[data-thumb]').forEach(t=>{
+      t.addEventListener('click', ()=>{
+        document.getElementById('pdMainImg').src = images[t.getAttribute('data-thumb')];
+        document.querySelectorAll('[data-thumb]').forEach(x=>x.classList.remove('active'));
+        t.classList.add('active');
+      });
+    });
+
+    const qtyInput = document.getElementById('qtyInput');
+    document.getElementById('qtyMinus').addEventListener('click', ()=>{ qtyInput.value = Math.max(1, (parseInt(qtyInput.value)||1)-1); });
+    document.getElementById('qtyPlus').addEventListener('click', ()=>{ qtyInput.value = Math.min(product.stock||99, (parseInt(qtyInput.value)||1)+1); });
+
+    function currentItem(){
+      return {
+        productId: product.id, name: product.name, image: images[0],
+        size: selSize, colour: selColour,
+        qty: Math.max(1, parseInt(qtyInput.value)||1),
+        price: hasDiscount ? product.discountPrice : product.price
+      };
+    }
+
+    function doAdd(){
+      LPFO.addToCart(currentItem());
+      LPFO.toast('Added to cart');
+    }
+    document.getElementById('addToCartBtn').addEventListener('click', doAdd);
+    document.getElementById('stickyAddBtn').addEventListener('click', doAdd);
+
+    function doBuyNow(){
+      LPFO.addToCart(currentItem());
+      window.location.href = 'checkout.html';
+    }
+    document.getElementById('buyNowBtn').addEventListener('click', doBuyNow);
+    document.getElementById('stickyBuyBtn').addEventListener('click', doBuyNow);
+
+    function updateWaLink(){
+      const msg = LPFO.buildQuickProductWaMessage(product, {size:selSize, colour:selColour, qty: parseInt(qtyInput.value)||1});
+      document.getElementById('pdWaBtn').href = LPFO.waLink(msg);
+    }
+    document.getElementById('pdWaBtn').addEventListener('click', updateWaLink);
+    updateWaLink();
+
+    const related = allProducts.filter(p=>p.category===product.category && p.id!==product.id).slice(0,4);
+    LPFO.renderGrid(document.getElementById('relatedGrid'), related.length?related:allProducts.filter(p=>p.id!==product.id).slice(0,4));
+  }
+})();
+</script>
+</body>
+</html>

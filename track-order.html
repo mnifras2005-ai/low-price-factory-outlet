@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Track Your Order — Low Price Factory Outlet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="site-header"></div>
+
+<main class="container">
+  <div class="page-title">
+    <div class="breadcrumb"><a href="index.html">Home</a> / Track Order</div>
+    <h1 style="font-size:26px;">Track Your Order</h1>
+  </div>
+
+  <div class="center-box" style="margin-bottom:26px;">
+    <div id="placedNotice" class="notice" style="display:none;">Your order has been placed successfully! Enter your details below to see live status.</div>
+    <div class="admin-panel">
+      <form id="trackForm">
+        <div class="field">
+          <label>Order Number</label>
+          <input type="text" name="orderNumber" placeholder="LPFO-2026-00001" required>
+        </div>
+        <div class="field">
+          <label>Phone Number</label>
+          <input type="tel" name="phone" placeholder="07X XXX XXXX" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Track Order</button>
+      </form>
+      <div id="trackError" class="field-error" style="display:none;margin-top:10px;">No matching order found. Please check your order number and phone number.</div>
+    </div>
+  </div>
+
+  <div class="center-box" id="trackResult" style="display:none;"></div>
+</main>
+
+<div id="site-footer"></div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="script.js"></script>
+<script>
+(async function(){
+  await LPFO.renderChrome('track-order.html');
+
+  const STAGES = ['Pending','Confirmed','Processing','Packed','Shipped','Delivered'];
+
+  function renderResult(order){
+    const box = document.getElementById('trackResult');
+    if(order.status === 'Cancelled'){
+      box.innerHTML = `
+        <div class="admin-panel">
+          <h3 style="font-size:15px;">Order ${order.orderNumber}</h3>
+          <span class="status-pill status-cancelled">Cancelled</span>
+          <p style="margin-top:12px;font-size:13px;color:var(--ink-soft);">This order was cancelled. Please contact us on WhatsApp if you have questions.</p>
+          <a class="btn btn-wa btn-sm" style="margin-top:10px;" href="${LPFO.waLink('Hello, I have a question about order '+order.orderNumber)}" target="_blank" rel="noopener">Chat on WhatsApp</a>
+        </div>`;
+    } else {
+      const currentIndex = STAGES.indexOf(order.status);
+      box.innerHTML = `
+        <div class="admin-panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <h3 style="font-size:15px;margin:0;">Order ${order.orderNumber}</h3>
+            <span class="status-pill status-${order.status.toLowerCase()}">${order.status}</span>
+          </div>
+          <p style="font-size:12.5px;color:var(--ink-soft);margin:6px 0 0;">Placed on ${new Date(order.date).toLocaleDateString()} · Total ${LPFO.money(order.total)}</p>
+          <div class="track-status-track">
+            ${STAGES.map((st,i)=>`
+              <div class="track-step ${i<currentIndex?'done':''} ${i===currentIndex?'current':''}">
+                <div class="dot"></div>
+                <div>
+                  <div class="tlabel">${st}</div>
+                  ${i===currentIndex?'<div class="tdate">Current status</div>':''}
+                </div>
+              </div>`).join('')}
+          </div>
+        </div>
+        <div class="admin-panel">
+          <h3 style="font-size:14px;text-transform:uppercase;margin-bottom:10px;">Items</h3>
+          ${order.items.map(it=>`<div style="display:flex;justify-content:space-between;font-size:13px;padding:4px 0;"><span>${it.name} (${it.size}/${it.colour}) x${it.qty}</span><span>${LPFO.money(it.qty*it.price)}</span></div>`).join('')}
+          <div class="divider" style="margin:10px 0;"></div>
+          <div style="font-size:13px;color:var(--ink-soft);">Delivery to: ${order.customer.address}, ${order.customer.city}, ${order.customer.district}</div>
+        </div>`;
+    }
+    box.style.display = 'block';
+  }
+
+  const form = document.getElementById('trackForm');
+  form.addEventListener('submit', async e=>{
+    e.preventDefault();
+    const data = new FormData(form);
+    const submitBtn = form.querySelector('button[type="submit"]');
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Searching...';
+    let order;
+    try{
+      order = await LPFO.findOrder(data.get('orderNumber'), data.get('phone'));
+    }catch(err){
+      order = null;
+    }
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Track Order';
+    document.getElementById('trackError').style.display = order ? 'none' : 'block';
+    document.getElementById('trackResult').style.display = 'none';
+    if(order) renderResult(order);
+  });
+
+  const prefillOrder = LPFO.qs('order');
+  if(prefillOrder){
+    form.orderNumber.value = prefillOrder;
+    if(LPFO.qs('placed')) document.getElementById('placedNotice').style.display = 'block';
+  }
+})();
+</script>
+</body>
+</html>

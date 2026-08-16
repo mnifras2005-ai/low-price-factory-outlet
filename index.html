@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Low Price Factory Outlet — Clothing at Factory Prices</title>
+<meta name="description" content="Low Price Factory Outlet, Pannala — men's, women's & kids' clothing at unbeatable factory prices. Order online or on WhatsApp.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="site-header"></div>
+
+<main>
+  <section class="hero">
+    <div class="container hero-inner">
+      <span class="hero-stamp">FACTORY<br>DIRECT<br>PRICES</span>
+      <span class="eyebrow">Pannala's Favourite Outlet</span>
+      <h1>Real Style.<br><span>Real Low Prices.</span></h1>
+      <p>Men's, women's & kids' clothing straight from the factory floor to your wardrobe — quality fashion without the mall price tag.</p>
+      <div class="hero-ctas">
+        <a href="shop.html" class="btn btn-primary">Shop Now</a>
+        <a href="shop.html?category=Offers" class="btn btn-outline" style="border-color:#fff;color:#fff;">View Offers</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section container" style="padding-bottom:0;">
+    <div class="banner-strip" id="homeBannerStrip"></div>
+  </section>
+
+  <section class="section container">
+    <div class="cat-strip" id="homeCatStrip"></div>
+  </section>
+
+  <section class="section container">
+    <div class="section-head">
+      <div><span class="eyebrow">Just In</span><h2>New Arrivals</h2></div>
+      <a class="view-all" href="shop.html?sort=new">View All</a>
+    </div>
+    <div class="grid" id="newArrivalsGrid"></div>
+  </section>
+
+  <section class="section container" style="background:var(--paper-warm);">
+    <div class="section-head">
+      <div><span class="eyebrow">Customer Favourites</span><h2>Best Sellers</h2></div>
+      <a class="view-all" href="shop.html?sort=best">View All</a>
+    </div>
+    <div class="grid" id="bestSellersGrid"></div>
+  </section>
+
+  <section class="section container">
+    <div class="section-head">
+      <div><span class="eyebrow">Don't Miss</span><h2>Special Offers</h2></div>
+      <a class="view-all" href="shop.html?category=Offers">View All</a>
+    </div>
+    <div class="grid" id="offersGrid"></div>
+  </section>
+
+  <section class="section container" id="contact" style="background:var(--ink);color:#fff;border-radius:3px;">
+    <div style="padding:28px 18px;text-align:center;">
+      <h2 style="color:#fff;">Visit Our Store</h2>
+      <p id="homeAddress" style="color:#d8d8d8;margin-bottom:14px;"></p>
+      <p id="homePhone" style="color:#d8d8d8;margin-bottom:20px;"></p>
+      <a id="homeWaBtn" class="btn btn-wa" href="#" target="_blank" rel="noopener">Chat on WhatsApp</a>
+    </div>
+  </section>
+</main>
+
+<div id="site-footer"></div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="script.js"></script>
+<script>
+(async function(){
+  await LPFO.renderChrome('index.html');
+
+  const banners = (await LPFO.getBanners()).filter(b=>b.active);
+  document.getElementById('homeBannerStrip').innerHTML = banners.map(b=>`
+    <a class="banner-card" href="${b.link||'shop.html'}">
+      <img src="${b.image}" alt="${b.title}">
+      <div class="banner-copy">
+        <h3>${b.title}</h3>
+        ${b.subtitle?`<p>${b.subtitle}</p>`:''}
+        <span class="banner-cta">Shop Now</span>
+      </div>
+    </a>`).join('');
+
+  const cats = await LPFO.getCategories();
+  document.getElementById('homeCatStrip').innerHTML = cats.map(c=>`<a class="cat-chip" href="shop.html?category=${encodeURIComponent(c)}">${c}</a>`).join('');
+
+  const products = await LPFO.getProducts();
+  const newArr = [...products].sort((a,b)=>b.createdAt-a.createdAt).slice(0,4);
+  const best = products.filter(p=>p.badge==='best').slice(0,4);
+  const offers = products.filter(p=>p.discountPrice && p.discountPrice>0 && p.discountPrice<p.price).slice(0,4);
+
+  LPFO.renderGrid(document.getElementById('newArrivalsGrid'), newArr.length?newArr:products.slice(0,4));
+  LPFO.renderGrid(document.getElementById('bestSellersGrid'), best.length?best:products.slice(0,4));
+  LPFO.renderGrid(document.getElementById('offersGrid'), offers.length?offers:products.slice(0,4));
+
+  const s = await LPFO.getSettings();
+  document.getElementById('homeAddress').textContent = s.address;
+  document.getElementById('homePhone').textContent = 'Call / WhatsApp: ' + s.phone;
+  document.getElementById('homeWaBtn').href = LPFO.waLink('Hello, I would like to know more about your products.');
+})();
+</script>
+</body>
+</html>
